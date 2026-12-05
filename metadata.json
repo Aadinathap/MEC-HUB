@@ -1,0 +1,6 @@
+{
+  "name": "MEC Hub",
+  "description": "All-in-one student companion for Model Engineering College Kochi featuring live student chat, shared notes & recorded classes, exam results dashboard, faculty announcements, EzyGo-linked attendance tracking, student portal integration, and academic progress analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">MEC Hub</string>
+    <string name="college_full_name">Govt. Model Engineering College, Kochi</string>
+    <string name="college_location">Thrikkakara, Kochi, Kerala</string>
+    <string name="auth_title">Welcome to MEC Hub</string>
+    <string name="auth_subtitle">Your all-in-one campus companion for Model Engineering College, Kochi — live student chat, notes, recorded classes, exam results, announcements, and EzyGo attendance.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="signing_in">Signing in…</string>
+    <string name="sign_out">Sign Out</string>
+
+    <!-- Navigation Tabs -->
+    <string name="nav_home">Home</string>
+    <string name="nav_academics">Academics</string>
+    <string name="nav_study">Resources</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Creators -->
+    <string name="creators_title">Creators &amp; Leadership</string>
+    <string name="creator_ceo_name">Aadinath AP</string>
+    <string name="creator_ceo_role">CEO</string>
+    <string name="creator_ceo_bio">Founder &amp; Chief Executive Officer driving vision, product strategy, and student-first engineering at MEC Hub.</string>
+    <string name="creator_md_name">Abil Sajee</string>
+    <string name="creator_md_role">Managing Director</string>
+    <string name="creator_md_bio">Managing Director overseeing campus operations, faculty coordination, and platform execution across MEC Kochi.</string>
+
+    <!-- Notification Channel -->
+    <string name="notif_channel_announcements_name">Faculty Announcements</string>
+    <string name="notif_channel_announcements_desc">Real-time notifications for new faculty and exam cell announcements at MEC Kochi.</string>
+
+    <!-- Actions -->
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_post">Post</string>
+    <string name="action_add">Add</string>
+    <string name="action_open_ezygo">Open EzyGo</string>
+    <string name="action_sync_ezygo">Sync EzyGo</string>
+</resources>

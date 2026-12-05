@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private academic profile and preferences for an authenticated MEC Kochi student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the student." },
+        "displayName": { "type": "string", "description": "Student full name." },
+        "rollNumber": { "type": "string", "description": "KTU or MEC registration/roll number." },
+        "department": { "type": "string", "enum": ["CSE", "ECE", "EEE", "EB", "ME", "CSBS"], "description": "Engineering department code." },
+        "semester": { "type": "string", "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"], "description": "Current semester." },
+        "bio": { "type": "string", "description": "Short academic bio or focus area." },
+        "ezygoId": { "type": "string", "description": "Linked EzyGo student ID or username." },
+        "targetAttendance": { "type": "integer", "description": "Desired minimum attendance percentage (default 75)." },
+        "notificationsEnabled": { "type": "boolean", "description": "Whether live announcement notifications are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "department", "semester", "targetAttendance", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "CourseAttendance": {
+      "title": "CourseAttendance",
+      "description": "Registered department course attendance record linked with EzyGo.",
+      "type": "object",
+      "properties": {
+        "courseCode": { "type": "string", "description": "KTU/MEC course code (e.g., CST301)." },
+        "courseName": { "type": "string", "description": "Course display title." },
+        "department": { "type": "string", "description": "Department code." },
+        "semester": { "type": "string", "description": "Semester code (S1-S8)." },
+        "facultyName": { "type": "string", "description": "Assigned faculty name." },
+        "attendedClasses": { "type": "integer", "description": "Number of classes attended." },
+        "totalClasses": { "type": "integer", "description": "Total classes held." },
+        "targetPercent": { "type": "integer", "description": "Target attendance percentage." },
+        "ezygoLinked": { "type": "boolean", "description": "Whether linked/synced with EzyGo." },
+        "lastSyncedLabel": { "type": "string", "description": "Human-readable last EzyGo sync label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["courseCode", "courseName", "department", "semester", "attendedClasses", "totalClasses", "targetPercent", "ezygoLinked", "createdAt", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Private KTU/MEC semester examination result entry.",
+      "type": "object",
+      "properties": {
+        "semester": { "type": "string", "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"], "description": "Semester code." },
+        "courseCode": { "type": "string", "description": "Course code." },
+        "courseName": { "type": "string", "description": "Course title." },
+        "credits": { "type": "integer", "description": "Course credit weight (1-10)." },
+        "grade": { "type": "string", "enum": ["S", "A+", "A", "B+", "B", "C+", "C", "D", "P", "F"], "description": "Letter grade awarded." },
+        "gradePoint": { "type": "number", "description": "KTU grade point (0.0 to 10.0)." },
+        "internalMarks": { "type": "integer", "description": "Internal assessment marks (0-50)." },
+        "externalMarks": { "type": "integer", "description": "University exam marks (0-100)." },
+        "examSession": { "type": "string", "description": "Examination session label (e.g., May 2026)." },
+        "publishedStatus": { "type": "string", "enum": ["published", "revaluation", "provisional"], "description": "Result verification status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["semester", "courseCode", "courseName", "credits", "grade", "gradePoint", "internalMarks", "externalMarks", "publishedStatus", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time student chat message inside an MEC Kochi campus channel.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "enum": ["mec_kochi"], "description": "Campus isolation identifier." },
+        "channel": { "type": "string", "enum": ["general", "cse", "ece", "eee", "eb", "me", "placements", "exams"], "description": "Channel identifier." },
+        "senderId": { "type": "string", "description": "Author Firebase Auth UID." },
+        "senderName": { "type": "string", "description": "Author display name (no PII)." },
+        "senderDept": { "type": "string", "description": "Author department tag." },
+        "text": { "type": "string", "description": "Message body." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["campusId", "channel", "senderId", "senderName", "senderDept", "text", "createdAt", "updatedAt"]
+    },
+    "StudyResource": {
+      "title": "StudyResource",
+      "description": "Shared lecture notes or recorded class link uploaded by students or faculty.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "enum": ["mec_kochi"], "description": "Campus isolation identifier." },
+        "resourceType": { "type": "string", "enum": ["note", "recording"], "description": "Type of study material." },
+        "title": { "type": "string", "description": "Title of note or recorded class." },
+        "description": { "type": "string", "description": "Summary of topics covered." },
+        "courseCode": { "type": "string", "description": "Associated course code." },
+        "department": { "type": "string", "enum": ["ALL", "CSE", "ECE", "EEE", "EB", "ME", "CSBS"], "description": "Department scope." },
+        "semester": { "type": "string", "enum": ["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"], "description": "Semester scope." },
+        "url": { "type": "string", "description": "External document or video recording URL." },
+        "durationOrPages": { "type": "string", "description": "Optional duration (e.g., 45m) or page count (e.g., 24 pgs)." },
+        "authorId": { "type": "string", "description": "Uploader Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Uploader display name." },
+        "upvotes": { "type": "integer", "description": "Helpful upvote counter." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["campusId", "resourceType", "title", "courseCode", "department", "semester", "url", "authorId", "authorName", "upvotes", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Faculty-to-student campus announcement with category and priority.",
+      "type": "object",
+      "properties": {
+        "campusId": { "type": "string", "enum": ["mec_kochi"], "description": "Campus isolation identifier." },
+        "title": { "type": "string", "description": "Announcement headline." },
+        "body": { "type": "string", "description": "Full announcement text." },
+        "category": { "type": "string", "enum": ["urgent", "academic", "exam", "event", "general"], "description": "Announcement category." },
+        "department": { "type": "string", "enum": ["ALL", "CSE", "ECE", "EEE", "EB", "ME", "CSBS"], "description": "Target department." },
+        "authorId": { "type": "string", "description": "Poster Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Faculty or office name." },
+        "authorRole": { "type": "string", "description": "Poster designation (e.g., Faculty, Placement Cell, Admin)." },
+        "pinned": { "type": "boolean", "description": "Whether pinned to top of notice board." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["campusId", "title", "body", "category", "department", "authorId", "authorName", "authorRole", "pinned", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile and app settings owned by userId."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseAttendance" },
+      "description": "Private course attendance records owned by userId."
+    },
+    "/users/{userId}/exam_results/{resultId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Private examination results owned by userId."
+    },
+    "/chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Campus-scoped live student chat messages filtered by campusId and channel."
+    },
+    "/study_resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/StudyResource" },
+      "description": "Shared lecture notes and recorded classes scoped to mec_kochi."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Faculty-to-student announcements scoped to mec_kochi."
+    }
+  }
+}

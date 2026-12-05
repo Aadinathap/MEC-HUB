@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVE HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token &&
+          'email_verified' in request.auth.token &&
+          request.auth.token.email == 'aadinathap@gmail.com' &&
+          request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDepartment(dept) {
+      return dept is string && dept in ['CSE', 'ECE', 'EEE', 'EB', 'ME', 'CSBS'];
+    }
+
+    function isValidDepartmentScope(dept) {
+      return dept is string && dept in ['ALL', 'CSE', 'ECE', 'EEE', 'EB', 'ME', 'CSBS'];
+    }
+
+    function isValidSemester(sem) {
+      return sem is string && sem in ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'];
+    }
+
+    function isValidChannel(ch) {
+      return ch is string && ch in ['general', 'cse', 'ece', 'eee', 'eb', 'me', 'placements', 'exams'];
+    }
+
+    function isValidGrade(grade) {
+      return grade is string && grade in ['S', 'A+', 'A', 'B+', 'B', 'C+', 'C', 'D', 'P', 'F'];
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 1000 && url.matches('^https?://.+');
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidStudentProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidDepartment(data.department) &&
+             isValidSemester(data.semester) &&
+             data.targetAttendance is int && data.targetAttendance >= 50 && data.targetAttendance <= 100 &&
+             data.notificationsEnabled is bool &&
+             (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 32)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+             (!('ezygoId' in data) || (data.ezygoId is string && data.ezygoId.size() <= 64)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourseAttendance(data) {
+      return data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 100 &&
+             isValidDepartment(data.department) &&
+             isValidSemester(data.semester) &&
+             (!('facultyName' in data) || (data.facultyName is string && data.facultyName.size() <= 80)) &&
+             data.attendedClasses is int && data.attendedClasses >= 0 && data.attendedClasses <= 1000 &&
+             data.totalClasses is int && data.totalClasses >= 0 && data.totalClasses <= 1000 &&
+             data.attendedClasses <= data.totalClasses &&
+             data.targetPercent is int && data.targetPercent >= 50 && data.targetPercent <= 100 &&
+             data.ezygoLinked is bool &&
+             (!('lastSyncedLabel' in data) || (data.lastSyncedLabel is string && data.lastSyncedLabel.size() <= 64)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExamResult(data) {
+      return isValidSemester(data.semester) &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             data.courseName is string && data.courseName.size() >= 2 && data.courseName.size() <= 100 &&
+             data.credits is int && data.credits >= 1 && data.credits <= 10 &&
+             isValidGrade(data.grade) &&
+             (data.gradePoint is number) && data.gradePoint >= 0.0 && data.gradePoint <= 10.0 &&
+             data.internalMarks is int && data.internalMarks >= 0 && data.internalMarks <= 50 &&
+             data.externalMarks is int && data.externalMarks >= 0 && data.externalMarks <= 100 &&
+             (!('examSession' in data) || (data.examSession is string && data.examSession.size() <= 40)) &&
+             data.publishedStatus is string && data.publishedStatus in ['published', 'revaluation', 'provisional'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.campusId == 'mec_kochi' &&
+             isValidChannel(data.channel) &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderDept is string && data.senderDept.size() >= 2 && data.senderDept.size() <= 12 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyResource(data) {
+      return data.campusId == 'mec_kochi' &&
+             data.resourceType is string && data.resourceType in ['note', 'recording'] &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+             data.courseCode is string && data.courseCode.size() >= 2 && data.courseCode.size() <= 20 &&
+             isValidDepartmentScope(data.department) &&
+             isValidSemester(data.semester) &&
+             isValidUrl(data.url) &&
+             (!('durationOrPages' in data) || (data.durationOrPages is string && data.durationOrPages.size() <= 32)) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.upvotes is int && data.upvotes >= 0 && data.upvotes <= 100000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.campusId == 'mec_kochi' &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 2000 &&
+             data.category is string && data.category in ['urgent', 'academic', 'exam', 'event', 'general'] &&
+             isValidDepartmentScope(data.department) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 50 &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- PRIVATE USER PROFILES & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'department', 'semester', 'targetAttendance', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'rollNumber', 'department', 'semester', 'bio', 'ezygoId', 'targetAttendance', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidStudentProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'rollNumber', 'department', 'semester', 'bio', 'ezygoId', 'targetAttendance', 'notificationsEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Registered Department Courses & EzyGo Attendance
+      match /courses/{courseId} {
+        allow get: if isOwner(userId) && isValidId(courseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         incoming().keys().hasAll(['courseCode', 'courseName', 'department', 'semester', 'attendedClasses', 'totalClasses', 'targetPercent', 'ezygoLinked', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['courseCode', 'courseName', 'department', 'semester', 'facultyName', 'attendedClasses', 'totalClasses', 'targetPercent', 'ezygoLinked', 'lastSyncedLabel', 'createdAt', 'updatedAt']) &&
+                         isValidCourseAttendance(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(courseId) &&
+                         isValidCourseAttendance(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Mark attendance / sync EzyGo
+                           incoming().diff(existing()).affectedKeys().hasOnly(['attendedClasses', 'totalClasses', 'ezygoLinked', 'lastSyncedLabel', 'updatedAt']) ||
+                           // Action: Edit full course metadata
+                           incoming().diff(existing()).affectedKeys().hasOnly(['courseCode', 'courseName', 'department', 'semester', 'facultyName', 'attendedClasses', 'totalClasses', 'targetPercent', 'ezygoLinked', 'lastSyncedLabel', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(courseId);
+      }
+
+      // Private Examination Results
+      match /exam_results/{resultId} {
+        allow get: if isOwner(userId) && isValidId(resultId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resultId) &&
+                         incoming().keys().hasAll(['semester', 'courseCode', 'courseName', 'credits', 'grade', 'gradePoint', 'internalMarks', 'externalMarks', 'publishedStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['semester', 'courseCode', 'courseName', 'credits', 'grade', 'gradePoint', 'internalMarks', 'externalMarks', 'examSession', 'publishedStatus', 'createdAt', 'updatedAt']) &&
+                         isValidExamResult(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(resultId) &&
+                         isValidExamResult(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['semester', 'courseCode', 'courseName', 'credits', 'grade', 'gradePoint', 'internalMarks', 'externalMarks', 'examSession', 'publishedStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(resultId);
+      }
+    }
+
+    // --- SHARED CAMPUS COLLECTIONS (NO PII) ---
+
+    // Live Student Chat Messages
+    match /chat_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && existing().campusId == 'mec_kochi';
+      allow list: if isSignedIn() && resource.data.campusId == 'mec_kochi' && isValidChannel(resource.data.channel);
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().senderId == request.auth.uid &&
+                       incoming().keys().hasAll(['campusId', 'channel', 'senderId', 'senderName', 'senderDept', 'text', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['campusId', 'channel', 'senderId', 'senderName', 'senderDept', 'text', 'createdAt', 'updatedAt']) &&
+                       isValidChatMessage(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       isValidChatMessage(incoming()) &&
+                       existing().senderId == request.auth.uid &&
+                       incoming().senderId == existing().senderId &&
+                       incoming().campusId == existing().campusId &&
+                       incoming().channel == existing().channel &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(messageId) && (existing().senderId == request.auth.uid || isAdmin());
+    }
+
+    // Shared Notes & Recorded Classes
+    match /study_resources/{resourceId} {
+      allow get: if isSignedIn() && isValidId(resourceId) && existing().campusId == 'mec_kochi';
+      allow list: if isSignedIn() && resource.data.campusId == 'mec_kochi';
+
+      allow create: if isSignedIn() &&
+                       isValidId(resourceId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().upvotes == 0 &&
+                       incoming().keys().hasAll(['campusId', 'resourceType', 'title', 'courseCode', 'department', 'semester', 'url', 'authorId', 'authorName', 'upvotes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['campusId', 'resourceType', 'title', 'description', 'courseCode', 'department', 'semester', 'url', 'durationOrPages', 'authorId', 'authorName', 'upvotes', 'createdAt', 'updatedAt']) &&
+                       isValidStudyResource(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(resourceId) &&
+                       isValidStudyResource(incoming()) &&
+                       incoming().campusId == existing().campusId &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Author edits resource details
+                         ((existing().authorId == request.auth.uid || isAdmin()) &&
+                           incoming().upvotes == existing().upvotes &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'courseCode', 'department', 'semester', 'url', 'durationOrPages', 'resourceType', 'updatedAt'])) ||
+                         // Action: Student upvotes resource (+1)
+                         (incoming().upvotes == existing().upvotes + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(resourceId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // Faculty-to-Student Announcement Board
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId) && existing().campusId == 'mec_kochi';
+      allow list: if isSignedIn() && resource.data.campusId == 'mec_kochi';
+
+      allow create: if isSignedIn() &&
+                       isValidId(announcementId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['campusId', 'title', 'body', 'category', 'department', 'authorId', 'authorName', 'authorRole', 'pinned', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['campusId', 'title', 'body', 'category', 'department', 'authorId', 'authorName', 'authorRole', 'pinned', 'createdAt', 'updatedAt']) &&
+                       isValidAnnouncement(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(announcementId) &&
+                       isValidAnnouncement(incoming()) &&
+                       (existing().authorId == request.auth.uid || isAdmin()) &&
+                       incoming().campusId == existing().campusId &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'department', 'pinned', 'authorRole', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(announcementId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+  }
+}
